@@ -25,6 +25,17 @@ const snapshot = {
 
 let incidentSyncing = false;
 
+/* A slow Docker broker answers late now and then. Treating that as "no containers"
+   resolved every container alert and reopened it on the next tick, so a single stopped
+   container produced a Telegram pair every few minutes. Keep the last good list for a while. */
+const CONTAINERS_STALE_MS = 5 * 60_000;
+let lastContainers = null;
+export function settleContainers(current, previous, now = Date.now()) {
+  if (current?.available) return { value: current, last: { at: now, value: current } };
+  if (previous && now - previous.at <= CONTAINERS_STALE_MS) return { value: { ...previous.value, stale: true }, last: previous };
+  return { value: current, last: previous };
+}
+
 function push(key, value) {
   const arr = history[key];
   arr.push(Number.isFinite(value) ? Number(value.toFixed(2)) : 0);
@@ -66,10 +77,11 @@ async function fastTick() {
 
 async function slowTick() {
   try {
-    const [filesystems, containers, pm2, systemd, fail2ban, ssh, backups, kernel] = await Promise.all([
+    const [filesystems, rawContainers, pm2, systemd, fail2ban, ssh, backups, kernel] = await Promise.all([
       svc.filesystems(), svc.containers(), svc.pm2(), svc.systemd(), svc.fail2ban(),
       svc.sshActivity(),svc.backups(),proc.kernel(),
     ]);
+    const settled=settleContainers(rawContainers,lastContainers);lastContainers=settled.last;const containers=settled.value&&{...settled.value,items:[...(settled.value.items||[])]};
     const containerNames=enabledNames('container'),pm2Names=enabledNames('service','pm2');
     if(containerNames&&containers?.items){containers.items=containers.items.filter(item=>containerNames.has(item.name));containers.running=containers.items.filter(x=>x.state==='running').length;containers.stopped=containers.items.filter(x=>x.state!=='running').length;containers.unhealthy=containers.items.filter(x=>x.health==='unhealthy').length}
     if(pm2Names&&pm2?.items){pm2.items=pm2.items.filter(item=>pm2Names.has(item.name));pm2.online=pm2.items.filter(x=>x.status==='online').length;pm2.down=pm2.items.filter(x=>x.status!=='online').length}

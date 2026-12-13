@@ -56,6 +56,8 @@ export function evaluate(snap) {
   for (const c of snap.containers?.items || []) {
     if (c.health === 'unhealthy') {
       out.push(mk('critical', `docker:${c.name}`, `Контейнер ${c.name}: unhealthy`));
+    } else if (c.state === 'exited' && /^Exited \(0\)/.test(c.status || '')) {
+      /* finished on its own with code 0: one-shot init jobs and services stopped on purpose */
     } else if (c.state !== 'running') {
       out.push(mk('warning', `docker:${c.name}`, `Контейнер ${c.name}: ${c.state}`, c.status));
     }

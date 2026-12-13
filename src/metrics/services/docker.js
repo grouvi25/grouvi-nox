@@ -14,7 +14,7 @@ function dockerRequest(urlPath, timeout = 8000) {
 async function dockerApi(urlPath,timeout=8000){const body=await dockerRequest(urlPath,timeout);try{return JSON.parse(body.toString('utf8'))}catch{return null}}
 
 export async function containers() {
-  const list = await dockerApi('/v1.44/containers/json?all=1');
+  const list = await dockerApi('/v1.44/containers/json?all=1', 15000);
   if (!Array.isArray(list)) return { available: false, items: [], running: 0, stopped: 0, unhealthy: 0 };
 
   const items = list.map((c) => {
