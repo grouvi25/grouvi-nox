@@ -1,6 +1,6 @@
 {
   "name": "grouvi-nox-vps-sentinel",
-  "version": "1.29.1",
+  "version": "1.29.2",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -24,7 +24,7 @@
     "better-sqlite3": "^11.8.1",
     "cookie": "^1.0.2",
     "express": "^4.21.2",
-    "ws": "^8.21.3"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "playwright": "^1.62.1"
